@@ -1,5 +1,7 @@
 "use client"
 
+import { motion } from "framer-motion"
+
 import { EdgeLight } from "@/components/edge-light"
 
 import { DrawerUI } from "./components/drawer"
@@ -15,6 +17,12 @@ export default function UIComponent() {
           <DrawerUI />
           <ModalUI />
         </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: -10, transition: { duration: 0.8 } }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10, transition: { duration: 0.2 } }}
+        />
       </section>
     </>
   )

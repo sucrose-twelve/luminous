@@ -1,0 +1,1 @@
+CREATE INDEX "seasons_updated_at_index" ON "seasons" ("updated_at" DESC NULLS LAST);

@@ -17,7 +17,7 @@ import { pick } from "es-toolkit"
 import { z } from "zod"
 
 import { seasonSearch, seasonSearchRank } from "@/actions/contents/search"
-import { ADULT_KINDS, AUDIO_LANGUAGES, SEASONALS } from "@/constants"
+import { ADULT_KINDS, AUDIO_LANGUAGES, DEFAULT_SORT, SEASONALS } from "@/constants"
 import { db, schema } from "@/drizzle"
 import { contentColumns, seasonColumns } from "@/drizzle/table-columns"
 import { lastPageOf, toPagination, withPagination } from "@/drizzle/utils"
@@ -160,11 +160,22 @@ function browseFilters({
  * required, so it never is null), and `seasons.id` breaks ties so offset pagination never repeats or skips a row.
  *
  * `relevance` (best match first, `order` ignored) is the default while searching; without a search it falls
- * back to `released`.
+ * back to `DEFAULT_SORT`. `updated` puts seasons that were never updated (no tracks imported yet) last, newest
+ * release first.
  */
 function browseOrder({ sort, order, search }: BrowseValidator) {
   const direction = order === "asc" ? asc : desc
-  const sortBy = sort ?? (search ? "relevance" : "released")
+  const sortBy = sort ?? (search ? "relevance" : DEFAULT_SORT)
+
+  if (sortBy === "updated") {
+    return [
+      order === "asc"
+        ? sql`${schema.seasons.updatedAt} asc nulls last`
+        : sql`${schema.seasons.updatedAt} desc nulls last`,
+      sql`${schema.seasons.releasedOn} desc nulls last`,
+      asc(schema.seasons.id)
+    ]
+  }
 
   if (sortBy === "relevance" && search) {
     return [

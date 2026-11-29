@@ -90,6 +90,7 @@ export const seasons = pgTable.withRLS(
       .where(sql`${self.kind} = 'season'`),
     index("seasons_content_released_on_index").on(self.contentId, self.releasedOn),
     index("seasons_released_on_index").on(self.releasedOn.desc().nullsLast()),
+    index("seasons_updated_at_index").on(self.updatedAt.desc().nullsLast()),
     index("seasons_title_index").using("gin", self.title.op("gin_trgm_ops")),
     check(
       "seasons_season_no_check",

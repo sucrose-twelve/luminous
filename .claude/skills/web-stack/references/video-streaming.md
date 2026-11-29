@@ -137,7 +137,9 @@ strings, `ffprobe.ts`, `ffmpeg.ts` remux + WebP writing, `thumbnail.ts`, `sprite
 
 The import upserts one `episodes` row per episode number and one `tracks` row per file. It
 is safe to re-run: episodes upsert on `(season_id, episode_no)`, tracks on
-`(episode_id, language)`.
+`(episode_id, language)`. When any track is new (a new episode, or a new language of one), the same
+transaction sets `seasons.updated_at`, which `/browse` sorts by by default ("Recently
+Updated"); re-importing the same files leaves it alone.
 
 - Original vs dub comes from `isDubbed` alone, never from the folder name. A season may
   have only dubs (no `isDubbed: false` source); its first source then stands in for the

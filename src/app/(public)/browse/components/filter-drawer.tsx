@@ -12,23 +12,37 @@ import {
   AUDIO_LABELS,
   KIND_LABELS,
   SEASONAL_LABELS,
+  SORT_OPTIONS,
   SOURCE_LABELS,
-  STATUS_LABELS
+  STATUS_LABELS,
+  type SortOption
 } from "@/constants"
 import { useOverlayState } from "@/hooks"
 
 import type { BrowseFilters } from "../actions/read-filters"
 import { useBrowseQuery, type BrowseQuery } from "../hooks/use-browse-query"
+import { sortOptionOf } from "../utils"
 
+/**
+ * `sort` is a `SORT_OPTIONS` id, the `sort` + `order` pair APPLY writes to the URL.
+ */
 type Draft = Pick<
   BrowseQuery,
   "kind" | "source" | "genres" | "audio" | "seasonal" | "year" | "status"
->
+> & { sort: SortOption["id"] | null }
 
-type Option<T extends string | number> = { value: T; text: string; count: number }
+/**
+ * `count` is the number of seasons the option matches; options without one (sorts) are never disabled.
+ */
+type Option<T extends string | number> = { value: T; text: string; count?: number }
 
-const EMPTY_DRAFT: Draft = {
-  kind: null,
+/**
+ * What the drawer starts from when the URL leaves a field unset, and what RESET goes back to: Anime, sorted by
+ * the default sort (Recently Updated).
+ */
+const DEFAULT_DRAFT: Draft = {
+  kind: "anime_series",
+  sort: sortOptionOf({ sort: null, order: "desc" })?.id ?? null,
   source: null,
   genres: [],
   audio: null,
@@ -39,12 +53,13 @@ const EMPTY_DRAFT: Draft = {
 
 /**
  * The FILTER button and its drawer. Choices are kept in a local draft, seeded from the URL each time the
- * drawer opens: APPLY writes the draft to the URL, CLOSE throws it away.
+ * drawer opens (`DEFAULT_DRAFT` fills the kind and sort the URL leaves unset): APPLY writes the draft to the URL,
+ * CLOSE throws it away.
  */
 export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) {
   const control = useOverlayState()
   const { query, update } = useBrowseQuery()
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
+  const [draft, setDraft] = useState<Draft>(DEFAULT_DRAFT)
 
   const activeCount =
     [
@@ -63,6 +78,7 @@ export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) 
         count,
         text: KIND_LABELS[value]
       })),
+      sorts: SORT_OPTIONS.map((option) => ({ value: option.id, text: option.label })),
       sources: filters.sources.map(({ value, count }) => ({
         value,
         count,
@@ -95,7 +111,8 @@ export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) 
 
   const handleOpen = useCallback(() => {
     setDraft({
-      kind: query.kind,
+      kind: query.kind ?? DEFAULT_DRAFT.kind,
+      sort: sortOptionOf(query)?.id ?? DEFAULT_DRAFT.sort,
       source: query.source,
       genres: query.genres,
       audio: query.audio,
@@ -107,11 +124,13 @@ export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) 
   }, [query, control])
 
   const handleApply = useCallback(() => {
-    update(draft)
+    const { sort, ...filters } = draft
+    const option = SORT_OPTIONS.find((item) => item.id === sort)
+    update({ ...filters, sort: option?.sort ?? null, order: option?.order ?? null })
     control.close()
   }, [draft, update, control])
 
-  const handleReset = useCallback(() => setDraft(EMPTY_DRAFT), [])
+  const handleReset = useCallback(() => setDraft(DEFAULT_DRAFT), [])
 
   const setField = useCallback(
     <K extends keyof Draft>(key: K) =>
@@ -145,7 +164,7 @@ export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) 
               />
             }
             title='filter'
-            description='Narrow the catalogue by kind, genre, audio, and release.'
+            description='Sort and narrow the catalogue by kind, genre, audio, and release.'
           />
 
           <div className='flex flex-col gap-y-8 px-4 py-6 sm:px-8'>
@@ -154,6 +173,12 @@ export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) 
               options={options.kinds}
               value={draft.kind}
               onChange={setField("kind")}
+            />
+            <SingleFilter
+              label='Sort'
+              options={options.sorts}
+              value={draft.sort}
+              onChange={setField("sort")}
             />
             <SingleFilter
               label='Source'

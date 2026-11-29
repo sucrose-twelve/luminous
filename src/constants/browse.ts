@@ -29,9 +29,15 @@ export const AUDIO_LABELS: Record<Audio, string> = {
   zh: "Chinese"
 }
 
-export const SORTS = ["relevance", "released", "title"] as const
+export const SORTS = ["relevance", "updated", "released", "title"] as const
 
 export type Sort = (typeof SORTS)[number]
+
+/**
+ * The sort without a `sort` param (and without a search, which sorts by `relevance`): seasons whose tracks
+ * changed last come first.
+ */
+export const DEFAULT_SORT = "updated" satisfies Sort
 
 export const ORDERS = ["asc", "desc"] as const
 
@@ -44,6 +50,7 @@ export const PAGE_SIZES = [24, 48, 96] as const
  * only applies while searching, and the page has no search box yet.
  */
 export const SORT_OPTIONS = [
+  { id: "updated", label: "Recently Updated", sort: "updated", order: "desc" },
   { id: "newest", label: "Newest", sort: "released", order: "desc" },
   { id: "oldest", label: "Oldest", sort: "released", order: "asc" },
   { id: "title-asc", label: "Title A-Z", sort: "title", order: "asc" },

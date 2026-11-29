@@ -194,7 +194,8 @@ async function readSourceTracks(scanned: SourceFiles[]) {
 }
 
 /**
- * Upserts one episode per episode number and one track per file, in one transaction.
+ * Upserts one episode per episode number and one track per file, in one transaction, and touches the season's
+ * `updatedAt` when any of those tracks is new.
  *
  * @returns The season's imported episodes, with what the art step needs (including the languages each had
  * before the upsert)
@@ -275,6 +276,23 @@ async function importTracks(
           fragments: sql`excluded.fragments`
         }
       })
+
+    /**
+     * A track the season didn't have before (a new episode, or a new language of one) moves the season up the
+     * browse page's "Recently Updated" sort; re-importing the same files leaves `updatedAt` alone.
+     */
+    const hasNewTracks = tracks.some(
+      (track) =>
+        !previousByEpisode[track.episodeNo]?.some(
+          (previous) => previous.language === track.language
+        )
+    )
+    if (hasNewTracks) {
+      await tx
+        .update(schema.seasons)
+        .set({ updatedAt: new Date() })
+        .where(eq(schema.seasons.id, seasonId))
+    }
 
     return episodes.map((episode) => ({
       ...episode,

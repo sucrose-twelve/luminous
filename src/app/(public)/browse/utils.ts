@@ -2,6 +2,7 @@ import { addMonths, format } from "date-fns"
 import { pick } from "es-toolkit"
 
 import {
+  DEFAULT_SORT,
   SEASONALS,
   SORT_OPTIONS,
   type Order,
@@ -56,13 +57,13 @@ export function audiosOf(sources: readonly Content.SeasonSource[]) {
 }
 
 /**
- * Finds the sort option the URL currently describes; no `sort` reads as `released` (the reader's default).
+ * Finds the sort option the URL currently describes; no `sort` reads as `DEFAULT_SORT` (the reader's default).
  */
 export function sortOptionOf({
   sort,
   order
 }: Readonly<{ sort: Sort | null; order: Order }>) {
-  const sortBy = sort ?? "released"
+  const sortBy = sort ?? DEFAULT_SORT
   return (
     SORT_OPTIONS.find((option) => option.sort === sortBy && option.order === order) ??
     null

@@ -21,8 +21,8 @@ export const contentFilterParsers = {
 export const queryValidator = createSearchParamsCache({
   ...tableParsers,
   ...contentFilterParsers,
-  sort: parseAsStringLiteral(CONTENT_SORTS).withDefault("title"),
-  order: parseAsStringLiteral(ORDERS).withDefault("asc")
+  sort: parseAsStringLiteral(CONTENT_SORTS).withDefault("released"),
+  order: parseAsStringLiteral(ORDERS).withDefault("desc")
 })
 
 export type QueryValidator = Awaited<ReturnType<typeof queryValidator.parse>>

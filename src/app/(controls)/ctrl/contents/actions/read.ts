@@ -3,7 +3,6 @@ import {
   arrayContains,
   asc,
   count,
-  desc,
   inArray,
   sql,
   type AnyColumn,
@@ -30,13 +29,12 @@ const posterSeasonId = sql<
 >`(select ${schema.seasons.id} from ${schema.seasons} where ${schema.seasons.contentId} = ${schema.contents.id} order by ${schema.seasons.releasedOn} desc, ${schema.seasons.createdAt} desc limit 1)`
 
 /**
- * `updatedAt` is `null` until a content is first edited, so it falls back to `createdAt`. Mapped like the column,
- * since the driver hands raw SQL timestamps back as strings.
+ * The release date of the content's latest season (`yyyy-MM-dd`, like `seasons.releasedOn`). `null` when it has
+ * no season yet.
  */
-const updatedAt =
-  sql<Date>`coalesce(${schema.contents.updatedAt}, ${schema.contents.createdAt})`.mapWith(
-    schema.contents.createdAt
-  )
+const releasedOn = sql<
+  string | null
+>`(select max(${schema.seasons.releasedOn}) from ${schema.seasons} where ${schema.seasons.contentId} = ${schema.contents.id})`
 
 /**
  * Picked outside the `withRole` callback: inline, TypeScript infers `omit`'s keys from the callback's generic
@@ -47,7 +45,7 @@ const contentFields = {
   ...omit(contentColumns, ["searchText", "createdAt", "updatedAt"]),
   seasons: seasonCount,
   posterSeasonId,
-  updatedAt
+  releasedOn
 }
 
 const SORT_COLUMNS: Record<ContentSort, AnyColumn | SQL> = {
@@ -55,7 +53,7 @@ const SORT_COLUMNS: Record<ContentSort, AnyColumn | SQL> = {
   kind: schema.contents.kind,
   source: schema.contents.source,
   seasons: seasonCount,
-  updated: updatedAt
+  released: releasedOn
 }
 
 /**
@@ -75,7 +73,6 @@ export const readControlContents = withRole(
       source.length ? inArray(schema.contents.source, source) : undefined,
       genres.length ? arrayContains(schema.contents.genres, genres) : undefined
     )
-    const direction = order === "asc" ? asc : desc
 
     const readPage = (pageNo: number) =>
       withPagination(
@@ -84,7 +81,12 @@ export const readControlContents = withRole(
           .from(schema.contents)
           .where(where)
           .orderBy(
-            direction(SORT_COLUMNS[sort]),
+            /**
+             * `nulls last` either way, so contents without a source or a season sort after the rest.
+             */
+            order === "asc"
+              ? sql`${SORT_COLUMNS[sort]} asc nulls last`
+              : sql`${SORT_COLUMNS[sort]} desc nulls last`,
             asc(schema.contents.title),
             asc(schema.contents.id)
           )

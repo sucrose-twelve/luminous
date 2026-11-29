@@ -3,7 +3,7 @@ import Image from "next/image"
 import { ContentActions } from "@/app/(controls)/components/content-actions"
 import { TableEmpty } from "@/app/(controls)/components/control-page"
 import { PlainHead, SortHead } from "@/app/(controls)/components/sort-head"
-import { formatDate, formatDateTime } from "@/app/(controls)/utils"
+import { formatDate } from "@/app/(controls)/utils"
 import { Link } from "@/components/link"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table"
@@ -48,8 +48,8 @@ export function ContentTable({
             firstOrder='desc'
           />
           <SortHead
-            column='updated'
-            label='Updated'
+            column='released'
+            label='Released'
             current={current}
             firstOrder='desc'
           />
@@ -121,14 +121,11 @@ export function ContentTable({
               </TableCell>
               <TableCell className='tabular-nums'>{row.seasons}</TableCell>
               <TableCell>
-                <Tooltip>
-                  <TooltipTrigger
-                    delay={200}
-                    render={<span tabIndex={0} className='cursor-default' />}>
-                    {formatDate(row.updatedAt)}
-                  </TooltipTrigger>
-                  <TooltipContent>{formatDateTime(row.updatedAt)}</TooltipContent>
-                </Tooltip>
+                {row.releasedOn ? (
+                  formatDate(row.releasedOn)
+                ) : (
+                  <span className='text-zinc-500'>—</span>
+                )}
               </TableCell>
               <TableCell>
                 <ContentActions

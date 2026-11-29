@@ -14,7 +14,7 @@ export const ACCOUNT_SORTS = ["username", "displayName", "role", "joined"] as co
 
 export type AccountSort = (typeof ACCOUNT_SORTS)[number]
 
-export const CONTENT_SORTS = ["title", "kind", "source", "seasons", "updated"] as const
+export const CONTENT_SORTS = ["title", "kind", "source", "seasons", "released"] as const
 
 export type ContentSort = (typeof CONTENT_SORTS)[number]
 

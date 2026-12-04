@@ -40,7 +40,14 @@ const nextConfig: NextConfig = {
 
   partialPrefetching: true,
   poweredByHeader: false,
-  productionBrowserSourceMaps: false
+  productionBrowserSourceMaps: false,
+
+  /**
+   * There is no home page: the catalogue is the front door. Temporary, so browsers don't cache the hop.
+   */
+  async redirects() {
+    return [{ source: "/", destination: "/browse", permanent: false }]
+  }
 }
 
 export default nextConfig

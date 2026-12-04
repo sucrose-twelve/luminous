@@ -12,13 +12,10 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-const TRAIL = [
-  { href: "/", label: "Home" },
-  { href: "/browse", label: "Browse" }
-] as const
+const TRAIL = [{ href: "/browse", label: "Browse" }] as const
 
 /**
- * `Home > Browse > <content title>` at the top of the page. The content title is the current page: plain text
+ * `Browse > <content title>` at the top of the page. The content title is the current page: plain text
  * (no link), cut to `max-w-xs`, with the full title in a tooltip below it. It is focusable so keyboard users
  * can open that tooltip too.
  *

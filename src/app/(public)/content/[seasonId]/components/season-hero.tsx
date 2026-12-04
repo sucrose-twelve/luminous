@@ -1,21 +1,34 @@
 import Image from "next/image"
 
+import { ContinueLink } from "@/components/library/continue-link"
 import { Badge } from "@/components/ui/badge"
+import { WatchlistMenu } from "@/components/watchlist/watchlist-menu"
 import { KIND_FULL_LABELS, SOURCE_LABELS, STATUS_LABELS } from "@/constants"
 import { genreText } from "@/libs/genre"
 import { airedLabel } from "@/libs/season"
 
-import type { SeasonDetail } from "../actions/read"
-import { seasonTitle } from "../utils"
+import type { readWatchlistEntry, SeasonDetail } from "../actions/read"
+import { seasonTitle, type PlayTarget } from "../utils"
 
 /**
  * The top of the page: the season's poster (the page's only preloaded image), genre chips, full title, the
- * Japanese title, and a row of facts.
+ * Japanese title, a row of facts, then the actions: the play button (Continue or Watch, in a new tab) and,
+ * when signed in, the watchlist menu.
+ *
+ * @param play - `playTargetOf`: the episode to play, or `null` when none has a track yet
+ * @param watchlist - `readWatchlistEntry`: the content's watchlist entry, or `null` when signed out
  */
 export function SeasonHero({
   season,
-  content
-}: Readonly<Pick<SeasonDetail, "season" | "content">>) {
+  content,
+  play,
+  watchlist
+}: Readonly<
+  Pick<SeasonDetail, "season" | "content"> & {
+    play: PlayTarget | null
+    watchlist: Awaited<ReturnType<typeof readWatchlistEntry>>
+  }
+>) {
   const title = seasonTitle(content.title, season)
   const facts = [
     { label: "Kind", value: KIND_FULL_LABELS[content.kind] },
@@ -64,6 +77,21 @@ export function SeasonHero({
             </div>
           ))}
         </dl>
+
+        {play || watchlist ? (
+          <div className='flex flex-wrap gap-2.5 pt-3'>
+            {play ? (
+              <ContinueLink className='h-9 px-4' href={play.href} label={play.label} />
+            ) : null}
+            {watchlist ? (
+              <WatchlistMenu
+                contentId={content.id}
+                title={content.title}
+                entry={watchlist.entry}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </header>
   )

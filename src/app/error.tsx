@@ -31,7 +31,7 @@ export default function Error({
             Try again
           </Button>
 
-          <Link className={buttonVariants({ size: "lg" })} href='/'>
+          <Link className={buttonVariants({ size: "lg" })} href='/browse'>
             Go back home
           </Link>
         </div>

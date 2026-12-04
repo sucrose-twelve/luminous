@@ -2,12 +2,9 @@ import { Link } from "@/components/link"
 
 /**
  * What the page shows without rows: a first visit points to Browse, a filter that matches nothing offers to
- * clear the filters (keeping the view).
+ * clear the filters.
  */
-export function HistoryEmpty({
-  isFiltered,
-  clearHref
-}: Readonly<{ isFiltered: boolean; clearHref: string }>) {
+export function HistoryEmpty({ isFiltered }: Readonly<{ isFiltered: boolean }>) {
   return (
     <div className='flex flex-col items-center gap-y-3 py-32 text-center'>
       <p className='text-lg font-bold'>
@@ -18,7 +15,7 @@ export function HistoryEmpty({
       )}
       <Link
         className='text-primary text-sm font-bold underline-offset-4 hover:underline'
-        href={isFiltered ? clearHref : "/browse"}>
+        href={isFiltered ? "/watch-histories" : "/browse"}>
         {isFiltered ? "Clear filters" : "Browse contents"}
       </Link>
     </div>

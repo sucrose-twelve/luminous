@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 /**
- * Signs out from the header. `signOut` redirects home, so the button only stays disabled while it runs.
+ * Signs out from the header. `signOut` redirects to `/browse`, so the button only stays disabled while it
+ * runs.
  */
 export function SignOutButton() {
   const [isPending, startTransition] = useTransition()

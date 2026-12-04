@@ -17,7 +17,7 @@ export default function NotFound() {
           <p className='text-zinc-400'>or The page may have been removed.</p>
         </div>
 
-        <Link className='mx-auto mt-4 font-bold' href='/'>
+        <Link className='mx-auto mt-4 font-bold' href='/browse'>
           Go back home
         </Link>
       </div>

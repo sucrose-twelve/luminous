@@ -9,7 +9,8 @@ import {
 
 import {
   AUDIOS,
-  KINDS,
+  BROWSE_KINDS,
+  DEFAULT_KIND,
   ORDERS,
   PAGE_SIZES,
   SEASON_STATUSES,
@@ -26,7 +27,7 @@ import { GENRES } from "@/constants/data/genres"
 export const browseParsers = {
   page: parseAsInteger.withDefault(1),
   take: parseAsNumberLiteral(PAGE_SIZES).withDefault(24),
-  kind: parseAsStringLiteral(KINDS),
+  kind: parseAsStringLiteral(BROWSE_KINDS).withDefault(DEFAULT_KIND),
   source: parseAsStringLiteral(SOURCES),
   genres: parseAsArrayOf(parseAsStringLiteral(GENRES)).withDefault([]),
   seasonal: parseAsStringLiteral(SEASONALS),

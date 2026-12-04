@@ -13,11 +13,13 @@ import {
   InputGroupInput
 } from "@/components/ui/input-group"
 import { Kbd } from "@/components/ui/kbd"
+import { ALL_KINDS } from "@/constants"
 import { useLoader } from "@/hooks"
 import { cls } from "@/libs/utils"
 
 /**
- * The header's search: Enter opens `/browse?search=…`, and `/` focuses it from anywhere outside a text field.
+ * The header's search: Enter opens `/browse?search=…` across every kind (`ALL_KINDS`, not the page's default
+ * kind), and `/` focuses it from anywhere outside a text field.
  *
  * From `md` up it is a field in the bar. On phones it folds into an icon button that opens the field over the
  * whole bar, with a button to fold it back.
@@ -39,7 +41,7 @@ export function HeaderSearch() {
 
       loader.on()
       setIsExpanded(false)
-      router.push(`/browse?${new URLSearchParams({ search })}`)
+      router.push(`/browse?${new URLSearchParams({ kind: ALL_KINDS, search })}`)
     },
     [loader, query, router]
   )

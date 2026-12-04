@@ -27,3 +27,25 @@ export function audiosLabel(audios: readonly { language: Locales; isDubbed: bool
     })
     .join(", ")
 }
+
+/**
+ * A season's audio chip: each language's code with how many episodes it has, the count left out while a
+ * language has none yet.
+ *
+ * @example
+ * ```ts
+ * const jp = { language: Locales.JP, episodeCount: 12 }
+ * audioCountsLabel([jp, { language: Locales.TH, episodeCount: 6 }]) // "JP:12 • TH:6"
+ * audioCountsLabel([jp, { language: Locales.TH, episodeCount: 0 }]) // "JP:12 • TH"
+ * ```
+ */
+export function audioCountsLabel(
+  audios: readonly { language: Locales; episodeCount: number }[]
+) {
+  return audios
+    .map(({ language, episodeCount }) => {
+      const code = languageCode(language)
+      return episodeCount ? `${code}:${episodeCount}` : code
+    })
+    .join(" • ")
+}

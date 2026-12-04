@@ -24,7 +24,7 @@ export default async function ErrorBoundary({ searchParams }: NextSearchParams) 
           {JSON.stringify({ msg, ts }, null, 2)}
         </pre>
 
-        <NextLink className='mx-auto mt-4 font-bold' href='/'>
+        <NextLink className='mx-auto mt-4 font-bold' href='/browse'>
           Go back home
         </NextLink>
       </div>

@@ -5,20 +5,19 @@ import {
   desc,
   eq,
   inArray,
-  isNotNull,
   notInArray,
   sql,
   type SQL
 } from "drizzle-orm"
-import { alias } from "drizzle-orm/pg-core"
 import { pick } from "es-toolkit"
 import { z } from "zod"
 
 import { withAuth } from "@/actions/auth"
+import { nextEpisodeAfter } from "@/actions/watch-history/read"
 import {
   ADULT_KINDS,
-  HISTORY_KIND_FILTERS,
   HISTORY_PAGE_SIZE,
+  LIBRARY_KIND_FILTERS,
   ON_HOLD_AFTER_DAYS,
   type HistoryStatus
 } from "@/constants"
@@ -33,52 +32,7 @@ import { lastPageOf, toPagination, withPagination } from "@/drizzle/utils"
 
 import { historyValidator, type HistoryValidator } from "../validator.zod"
 
-const nextEpisodes = alias(schema.episodes, "next_episodes")
-const nextSeasons = alias(schema.seasons, "next_seasons")
-
-/**
- * The episode after the saved one in the same content, for a row whose saved episode is finished. Ordered like
- * `readContentEpisodes` (season release date, then `episodeNo`), and joined to `tracks` so an episode with
- * nothing to play is skipped; the first track by the same original-first order gives its duration.
- *
- * Every field is aliased: both tables have `id`, `kind`, and `title`, which would collide in the subquery.
- */
-const nextEpisode = db
-  .select({
-    id: sql<string>`${nextEpisodes.id}`.as("next_episode_id"),
-    episodeNo: sql<number>`${nextEpisodes.episodeNo}`.as("next_episode_no"),
-    kind: sql<Content.EpisodeKind>`${nextEpisodes.kind}`.as("next_episode_kind"),
-    title: sql<string | null>`${nextEpisodes.title}`.as("next_episode_title"),
-    hasThumbnail: sql<boolean>`${nextEpisodes.thumbnail} is not null`.as(
-      "next_episode_has_thumbnail"
-    ),
-    seasonId: sql<string>`${nextSeasons.id}`.as("next_season_id"),
-    seasonKind: sql<Content.SeasonKind>`${nextSeasons.kind}`.as("next_season_kind"),
-    seasonNo: sql<number | null>`${nextSeasons.seasonNo}`.as("next_season_no"),
-    seasonTitle: sql<string | null>`${nextSeasons.title}`.as("next_season_title"),
-    duration: sql<number>`${schema.tracks.duration}`.as("next_duration_seconds")
-  })
-  .from(nextEpisodes)
-  .innerJoin(nextSeasons, eq(nextEpisodes.seasonId, nextSeasons.id))
-  .innerJoin(schema.tracks, eq(schema.tracks.episodeId, nextEpisodes.id))
-  .where(
-    and(
-      isNotNull(schema.watchHistories.completedAt),
-      eq(nextSeasons.contentId, schema.watchHistories.contentId),
-      sql`(${nextSeasons.releasedOn}, ${nextSeasons.createdAt}, ${nextSeasons.id}, ${nextEpisodes.episodeNo})
-        > (${schema.seasons.releasedOn}, ${schema.seasons.createdAt}, ${schema.seasons.id}, ${schema.episodes.episodeNo})`
-    )
-  )
-  .orderBy(
-    asc(nextSeasons.releasedOn),
-    asc(nextSeasons.createdAt),
-    asc(nextSeasons.id),
-    asc(nextEpisodes.episodeNo),
-    asc(schema.tracks.isDubbed),
-    asc(schema.tracks.language)
-  )
-  .limit(1)
-  .as("next_episode")
+const nextEpisode = nextEpisodeAfter(schema.episodes, schema.seasons)
 
 /**
  * A row's status, derived rather than stored: `completed_at` only says the saved episode is finished, so the
@@ -102,10 +56,7 @@ const historyFields = {
     "completedAt",
     "watchedAt"
   ]),
-  episode: {
-    ...pick(episodeColumns, ["id", "episodeNo", "kind", "title"]),
-    hasThumbnail: sql<boolean>`${schema.episodes.thumbnail} is not null`
-  },
+  episode: pick(episodeColumns, ["id", "episodeNo", "kind", "title"]),
   season: pick(seasonColumns, ["id", "kind", "seasonNo", "title"]),
   content: pick(contentColumns, ["id", "kind", "title", "altTitles"]),
   next: {
@@ -113,7 +64,6 @@ const historyFields = {
     episodeNo: nextEpisode.episodeNo,
     kind: nextEpisode.kind,
     title: nextEpisode.title,
-    hasThumbnail: nextEpisode.hasThumbnail,
     seasonId: nextEpisode.seasonId,
     seasonKind: nextEpisode.seasonKind,
     seasonNo: nextEpisode.seasonNo,
@@ -230,7 +180,7 @@ export const readHasWatchHistory = withAuth(async (account) => {
 function historyFilters({ kind, status }: HistoryValidator) {
   const filters: SQL[] = []
 
-  if (kind) filters.push(inArray(schema.contents.kind, HISTORY_KIND_FILTERS[kind]))
+  if (kind) filters.push(inArray(schema.contents.kind, LIBRARY_KIND_FILTERS[kind]))
   else filters.push(notInArray(schema.contents.kind, ADULT_KINDS))
 
   if (status) filters.push(sql`${historyStatus} = ${status}`)

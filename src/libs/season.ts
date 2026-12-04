@@ -1,3 +1,5 @@
+import { pick } from "es-toolkit"
+
 import { SEASON_KIND_NAMES, SEASONAL_LABELS, SEASONALS } from "@/constants"
 
 /**
@@ -37,4 +39,16 @@ export function seasonName({
 export function airedLabel(releasedOn: string) {
   const [year, month] = releasedOn.split("-").map(Number)
   return `${SEASONAL_LABELS[SEASONALS[Math.floor((month - 1) / 3)]]} (${year})`
+}
+
+/**
+ * Strips a season's `sources` down to the audios it offers, without `pathname`, the original audio first.
+ */
+export function audiosOf(sources: readonly Content.SeasonSource[]) {
+  return sources
+    .map((source) => pick(source, ["language", "isDubbed"]))
+    .toSorted(
+      (a, b) =>
+        Number(a.isDubbed) - Number(b.isDubbed) || a.language.localeCompare(b.language)
+    )
 }

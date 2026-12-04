@@ -9,12 +9,15 @@ import { DrawerComponent } from "@/components/ui/drawer"
 import { ContentFooter, ContentHeader } from "@/components/ui/shared"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
+  ALL_KINDS,
   AUDIO_LABELS,
+  DEFAULT_KIND,
   KIND_LABELS,
   SEASONAL_LABELS,
   SORT_OPTIONS,
   SOURCE_LABELS,
   STATUS_LABELS,
+  type BrowseKind,
   type SortOption
 } from "@/constants"
 import { useOverlayState } from "@/hooks"
@@ -37,11 +40,11 @@ type Draft = Pick<
 type Option<T extends string | number> = { value: T; text: string; count?: number }
 
 /**
- * What the drawer starts from when the URL leaves a field unset, and what RESET goes back to: Anime, sorted by
- * the default sort (Recently Updated).
+ * What the drawer starts from when the URL leaves a field unset, and what RESET goes back to: `DEFAULT_KIND`
+ * (Anime), sorted by the default sort (Recently Updated).
  */
 const DEFAULT_DRAFT: Draft = {
-  kind: "anime_series",
+  kind: DEFAULT_KIND,
   sort: sortOptionOf({ sort: null, order: "desc" })?.id ?? null,
   source: null,
   genres: [],
@@ -53,7 +56,7 @@ const DEFAULT_DRAFT: Draft = {
 
 /**
  * The FILTER button and its drawer. Choices are kept in a local draft, seeded from the URL each time the
- * drawer opens (`DEFAULT_DRAFT` fills the kind and sort the URL leaves unset): APPLY writes the draft to the URL,
+ * drawer opens (`DEFAULT_DRAFT` fills the sort the URL leaves unset): APPLY writes the draft to the URL,
  * CLOSE throws it away.
  */
 export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) {
@@ -63,7 +66,7 @@ export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) 
 
   const activeCount =
     [
-      query.kind,
+      query.kind === DEFAULT_KIND ? null : query.kind,
       query.source,
       query.audio,
       query.seasonal,
@@ -73,11 +76,14 @@ export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) 
 
   const options = useMemo(
     () => ({
-      kinds: filters.kinds.map(({ value, count }) => ({
-        value,
-        count,
-        text: KIND_LABELS[value]
-      })),
+      kinds: [
+        { value: ALL_KINDS, text: "All" } satisfies Option<BrowseKind>,
+        ...filters.kinds.map(({ value, count }) => ({
+          value,
+          count,
+          text: KIND_LABELS[value]
+        }))
+      ],
       sorts: SORT_OPTIONS.map((option) => ({ value: option.id, text: option.label })),
       sources: filters.sources.map(({ value, count }) => ({
         value,
@@ -111,7 +117,7 @@ export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) 
 
   const handleOpen = useCallback(() => {
     setDraft({
-      kind: query.kind ?? DEFAULT_DRAFT.kind,
+      kind: query.kind,
       sort: sortOptionOf(query)?.id ?? DEFAULT_DRAFT.sort,
       source: query.source,
       genres: query.genres,
@@ -131,6 +137,15 @@ export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) 
   }, [draft, update, control])
 
   const handleReset = useCallback(() => setDraft(DEFAULT_DRAFT), [])
+
+  /**
+   * Pressing the selected kind again empties the tag group; an empty kind means every kind.
+   */
+  const handleKindChange = useCallback(
+    (kind: Draft["kind"] | null) =>
+      setDraft((current) => ({ ...current, kind: kind ?? ALL_KINDS })),
+    []
+  )
 
   const setField = useCallback(
     <K extends keyof Draft>(key: K) =>
@@ -172,7 +187,7 @@ export function FilterDrawer({ filters }: Readonly<{ filters: BrowseFilters }>) 
               label='Kind'
               options={options.kinds}
               value={draft.kind}
-              onChange={setField("kind")}
+              onChange={handleKindChange}
             />
             <SingleFilter
               label='Sort'

@@ -2,7 +2,9 @@ export * from "./browse"
 export * from "./content"
 export * from "./control"
 export * from "./import"
+export * from "./library"
 export * from "./watch-history"
+export * from "./watchlist"
 
 export const APP_VERSION = "v0.1-beta"
 

@@ -5,13 +5,13 @@ import { episodeTag } from "@/libs/episode"
 import type { SeasonEpisode } from "../actions/read"
 
 /**
- * One episode of the grid. Links to the player, not prefetched, so a full grid doesn't make the server render
- * every watch page.
+ * One episode of the grid. Opens the player in a new tab, not prefetched, so a full grid doesn't make the
+ * server render every watch page.
  *
  * An episode without any track can't be opened (`aria-disabled`, dimmed), like in the player's playlist.
  *
  * @param isMovie - The season is a movie: the label reads `Movie` instead of `EP 01` (or `SP - 01`)
- * @param isResume - The account stopped partway through this episode: a play mark leads the label
+ * @param isResume - The account picks up from this episode (`readResumeEpisodeId`): a play mark leads the label
  */
 export function EpisodeCard({
   episode,
@@ -41,6 +41,8 @@ export function EpisodeCard({
     <Link
       className='flex gap-x-4 rounded-md transition-opacity hover:opacity-80'
       href={`/watch?vid=${episode.id}`}
+      target='_blank'
+      rel='noopener'
       prefetch={false}>
       {body}
     </Link>

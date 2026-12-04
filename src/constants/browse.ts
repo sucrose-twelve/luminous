@@ -1,4 +1,20 @@
+import { KINDS } from "./content"
 import { Locales } from "./enum"
+
+/**
+ * The `kind` param's value for every kind but `ADULT_KINDS`; without a `kind` param the page lists
+ * `DEFAULT_KIND`.
+ */
+export const ALL_KINDS = "all"
+
+export const BROWSE_KINDS = [...KINDS, ALL_KINDS] as const
+
+export type BrowseKind = (typeof BROWSE_KINDS)[number]
+
+/**
+ * The kind `/browse` opens on.
+ */
+export const DEFAULT_KIND = "anime_series" satisfies Content.Kind
 
 /**
  * Short audio codes for the URL, mapped to the `seasons.sources` language they match.

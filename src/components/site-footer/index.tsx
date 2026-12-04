@@ -32,7 +32,7 @@ export function SiteFooter() {
         />
 
         <div className='flex flex-wrap items-center justify-between gap-4'>
-          <Link href='/'>
+          <Link href='/browse'>
             <BrandLogo size='lg' />
           </Link>
 

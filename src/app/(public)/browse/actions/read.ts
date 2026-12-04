@@ -17,12 +17,20 @@ import { pick } from "es-toolkit"
 import { z } from "zod"
 
 import { seasonSearch, seasonSearchRank } from "@/actions/contents/search"
-import { ADULT_KINDS, AUDIO_LANGUAGES, DEFAULT_SORT, SEASONALS } from "@/constants"
+import { readEpisodeCounts, withEpisodeCounts } from "@/actions/episodes/read"
+import {
+  ADULT_KINDS,
+  ALL_KINDS,
+  AUDIO_LANGUAGES,
+  DEFAULT_SORT,
+  SEASONALS
+} from "@/constants"
 import { db, schema } from "@/drizzle"
 import { contentColumns, seasonColumns } from "@/drizzle/table-columns"
 import { lastPageOf, toPagination, withPagination } from "@/drizzle/utils"
+import { audiosOf } from "@/libs/season"
 
-import { audiosOf, releasedRange } from "../utils"
+import { releasedRange } from "../utils"
 import { browseValidator, type BrowseValidator } from "../validator.zod"
 
 /**
@@ -92,12 +100,15 @@ export async function readBrowse(input: unknown) {
   const currentPage = Math.min(page, lastPageOf(total, take))
   const pageRows = currentPage === page ? rows : await readPage(currentPage)
 
+  const episodeCounts = await readEpisodeCounts(pageRows.map((row) => row.season.id))
+
   /**
-   * `sources` holds file paths, so only each audio's language and dub flag leave this action.
+   * `sources` holds file paths, so only each audio's language and dub flag leave this action, with how many
+   * episodes have a track in that language.
    */
   const data = pageRows.map(({ sources, ...row }) => ({
     ...row,
-    audios: audiosOf(sources)
+    audios: withEpisodeCounts(row.season.id, audiosOf(sources), episodeCounts)
   }))
 
   return { ok: true as const, data: toPagination(data, total, currentPage, take) }
@@ -123,7 +134,7 @@ function browseFilters({
 }: BrowseValidator) {
   const filters: SQL[] = []
 
-  if (kind) {
+  if (kind !== ALL_KINDS) {
     filters.push(eq(schema.contents.kind, kind))
   } else {
     filters.push(notInArray(schema.contents.kind, ADULT_KINDS))

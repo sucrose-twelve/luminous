@@ -1,5 +1,5 @@
-import { Clock01Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
+import { Bookmark02Icon, Clock01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 
 import type { AuthAccount } from "@/actions/auth"
 import { BrandLogo } from "@/components/brand-logo"
@@ -13,6 +13,14 @@ import { cls } from "@/libs/utils"
 import { AccountMenu } from "./account-menu"
 import { HeaderSearch } from "./header-search"
 import { MobileNav } from "./mobile-nav"
+
+/**
+ * The signed-in account's own lists, as icon buttons next to the account menu.
+ */
+const ACCOUNT_LINKS: readonly { href: string; label: string; icon: IconSvgElement }[] = [
+  { href: "/watchlists", label: "Watchlists", icon: Bookmark02Icon },
+  { href: "/watch-histories", label: "Watch History", icon: Clock01Icon }
+]
 
 /**
  * The site header: a floating glass bar that sticks to the top, edged like the footer card so the two read as
@@ -38,7 +46,7 @@ export function SiteHeader({ account }: Readonly<{ account: AuthAccount | null }
           className='via-primary/75 absolute bottom-0 left-1/2 h-px w-1/2 bg-linear-to-r from-transparent to-transparent'
         />
 
-        <Link href='/' className='hidden justify-self-start sm:block'>
+        <Link href='/browse' className='hidden justify-self-start sm:block'>
           <BrandLogo />
         </Link>
 
@@ -55,29 +63,31 @@ export function SiteHeader({ account }: Readonly<{ account: AuthAccount | null }
               <>
                 <Separator className='bg-white/5 max-sm:hidden' orientation='vertical' />
 
-                <Tooltip>
-                  <TooltipTrigger
-                    delay={0}
-                    render={
-                      <Link
-                        href='/watch-histories'
-                        aria-label='Watch History'
-                        className={cls(
-                          buttonVariants({ variant: "ghost", size: "icon" }),
-                          "ring-foreground/5 size-10 rounded-lg ring-2"
-                        )}
+                {ACCOUNT_LINKS.map((link) => (
+                  <Tooltip key={link.href}>
+                    <TooltipTrigger
+                      delay={0}
+                      render={
+                        <Link
+                          href={link.href}
+                          aria-label={link.label}
+                          className={cls(
+                            buttonVariants({ variant: "ghost", size: "icon" }),
+                            "ring-foreground/5 size-10 rounded-lg ring-2"
+                          )}
+                        />
+                      }>
+                      <HugeiconsIcon
+                        className='size-5'
+                        icon={link.icon}
+                        strokeWidth={2}
                       />
-                    }>
-                    <HugeiconsIcon
-                      className='size-5'
-                      icon={Clock01Icon}
-                      strokeWidth={2}
-                    />
-                  </TooltipTrigger>
-                  <TooltipContent side='bottom' sideOffset={16}>
-                    Watch History
-                  </TooltipContent>
-                </Tooltip>
+                    </TooltipTrigger>
+                    <TooltipContent side='bottom' sideOffset={16}>
+                      {link.label}
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
 
                 <AccountMenu
                   account={{

@@ -1,9 +1,10 @@
 import type { Metadata } from "next"
 
+import { LIBRARY_GRID_CLASS } from "@/components/library/poster-link"
+
 import { readWatchHistories } from "./actions/read"
 import { HistoryEmpty } from "./components/history-empty"
 import { HistoryGridCard } from "./components/history-grid-card"
-import { HistoryListItem } from "./components/history-list-item"
 import { HistoryPagination } from "./components/history-pagination"
 import { toHistoryItem } from "./utils"
 import { queryValidator } from "./validator.nuqs"
@@ -29,31 +30,16 @@ export default async function WatchHistories({ searchParams }: NextSearchParams)
   const isFiltered = query.kind !== null || query.status !== null
 
   if (!page || !items.length) {
-    return (
-      <HistoryEmpty
-        isFiltered={isFiltered}
-        clearHref={
-          query.view === "list" ? "/watch-histories?view=list" : "/watch-histories"
-        }
-      />
-    )
+    return <HistoryEmpty isFiltered={isFiltered} />
   }
 
   return (
     <>
-      {query.view === "list" ? (
-        <div className='flex flex-col gap-3 pt-6'>
-          {items.map((item) => (
-            <HistoryListItem key={item.id} item={item} />
-          ))}
-        </div>
-      ) : (
-        <div className='grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
-          {items.map((item) => (
-            <HistoryGridCard key={item.id} item={item} />
-          ))}
-        </div>
-      )}
+      <div className={LIBRARY_GRID_CLASS}>
+        {items.map((item) => (
+          <HistoryGridCard key={item.id} item={item} />
+        ))}
+      </div>
 
       <div className='pt-8 sm:pt-16'>
         <HistoryPagination

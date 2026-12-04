@@ -9,7 +9,8 @@ import type { HistoryRow } from "./actions/read"
 
 /**
  * One history card, ready to render: the episode to show (the saved one, or the next one when the saved one is
- * finished) and its progress, already formatted on the server.
+ * finished) and its progress, already formatted on the server. The picture is the poster of that episode's
+ * season.
  */
 export type HistoryItem = {
   id: string
@@ -19,7 +20,7 @@ export type HistoryItem = {
   seasonId: string
   episodeLabel: string
   episodeTitle: string | null
-  image: string
+  poster: string
   time: string
   spokenTime: string
   percent: number
@@ -49,7 +50,6 @@ export function toHistoryItem(row: HistoryRow, now: Date): HistoryItem {
         title: next.seasonTitle
       }
     : row.season
-  const hasThumbnail = isNext ? next.hasThumbnail : row.episode.hasThumbnail
 
   const duration = isNext ? next.duration : history.durationSeconds
   const position = isNext
@@ -67,9 +67,7 @@ export function toHistoryItem(row: HistoryRow, now: Date): HistoryItem {
     seasonId: season.id,
     episodeLabel: episodeLabelOf(content.kind, season, episode),
     episodeTitle: episodeTitle(episode),
-    image: hasThumbnail
-      ? `/api/art/thumbnail/${episode.id}`
-      : `/api/art/poster/${season.id}`,
+    poster: `/api/art/poster/${season.id}`,
     time: `${formatTime(position, duration)} / ${formatTime(duration, duration)}`,
     spokenTime: `${formatSpokenTime(position)} of ${formatSpokenTime(duration)}`,
     percent: duration > 0 ? Math.min(100, Math.round((position / duration) * 100)) : 0,

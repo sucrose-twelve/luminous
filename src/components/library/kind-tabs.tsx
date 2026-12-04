@@ -13,18 +13,16 @@ import { useCallback, useMemo } from "react"
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
-  HISTORY_ADULT_KINDS,
-  HISTORY_GENERAL_KINDS,
-  HISTORY_KIND_LABELS,
-  HISTORY_KINDS,
-  type HistoryKind
+  LIBRARY_ADULT_KINDS,
+  LIBRARY_GENERAL_KINDS,
+  LIBRARY_KIND_LABELS,
+  LIBRARY_KINDS,
+  type LibraryKind
 } from "@/constants"
-
-import { useHistoryQuery } from "../hooks/use-history-query"
 
 const ALL = "all"
 
-const KIND_ICONS: Record<HistoryKind, IconSvgElement> = {
+const KIND_ICONS: Record<LibraryKind, IconSvgElement> = {
   anime: Tv01Icon,
   movie: Film01Icon,
   series: Folder01Icon,
@@ -38,56 +36,64 @@ const TAB_CLASS =
 const LABEL_CLASS = "hidden group-aria-pressed:inline"
 
 /**
- * The kind switch on the left of the toolbar: `All`, one tab per `HISTORY_GENERAL_KINDS`, a divider, then one
- * tab per `HISTORY_ADULT_KINDS`. Exactly one tab is always selected; `All` clears the `kind` param and covers
- * the general kinds only.
+ * The kind switch of the account's lists (watch history, watchlists): `All`, one tab per
+ * `LIBRARY_GENERAL_KINDS`, a divider, then one tab per `LIBRARY_ADULT_KINDS`. Exactly one tab is always
+ * selected; `All` is `null` and covers the general kinds only.
  *
  * Tabs are icons only; the selected one also shows its label. Each tab keeps an `aria-label`, since a hidden
  * label doesn't name it. Pressing the selected tab again changes nothing (Base UI would empty the group).
+ *
+ * @param value - The selected kind, `null` for `All`
+ * @param onChange - Called with a different kind only
  */
-export function KindTabs() {
-  const { query, update } = useHistoryQuery()
-  const value = useMemo(() => [query.kind ?? ALL], [query.kind])
+export function KindTabs({
+  value,
+  onChange
+}: Readonly<{
+  value: LibraryKind | null
+  onChange: (kind: LibraryKind | null) => void
+}>) {
+  const values = useMemo(() => [value ?? ALL], [value])
 
   const handleChange = useCallback(
-    (values: string[]) => {
-      const [key] = values
+    (next: string[]) => {
+      const [key] = next
       if (!key) return
-      const kind = HISTORY_KINDS.find((value) => value === key) ?? null
-      if (kind !== query.kind) update({ kind })
+      const kind = LIBRARY_KINDS.find((option) => option === key) ?? null
+      if (kind !== value) onChange(kind)
     },
-    [query.kind, update]
+    [onChange, value]
   )
 
   return (
     <ToggleGroup
       aria-label='Kind'
       className='gap-1 overflow-x-auto'
-      value={value}
+      value={values}
       onValueChange={handleChange}>
       <ToggleGroupItem className={TAB_CLASS} value={ALL} aria-label='All'>
         <HugeiconsIcon className='size-4.5' icon={SparklesIcon} strokeWidth={1.8} />
         <span className={LABEL_CLASS}>All</span>
       </ToggleGroupItem>
-      {HISTORY_GENERAL_KINDS.map((kind) => (
+      {LIBRARY_GENERAL_KINDS.map((kind) => (
         <KindTab key={kind} kind={kind} />
       ))}
       <span aria-hidden className='bg-foreground/15 mx-1 h-5 w-px shrink-0' />
-      {HISTORY_ADULT_KINDS.map((kind) => (
+      {LIBRARY_ADULT_KINDS.map((kind) => (
         <KindTab key={kind} kind={kind} />
       ))}
     </ToggleGroup>
   )
 }
 
-function KindTab({ kind }: Readonly<{ kind: HistoryKind }>) {
+function KindTab({ kind }: Readonly<{ kind: LibraryKind }>) {
   return (
     <ToggleGroupItem
       className={TAB_CLASS}
       value={kind}
-      aria-label={HISTORY_KIND_LABELS[kind]}>
+      aria-label={LIBRARY_KIND_LABELS[kind]}>
       <HugeiconsIcon className='size-4.5' icon={KIND_ICONS[kind]} strokeWidth={1.8} />
-      <span className={LABEL_CLASS}>{HISTORY_KIND_LABELS[kind]}</span>
+      <span className={LABEL_CLASS}>{LIBRARY_KIND_LABELS[kind]}</span>
     </ToggleGroupItem>
   )
 }

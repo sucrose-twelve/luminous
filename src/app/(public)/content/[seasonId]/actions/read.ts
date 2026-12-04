@@ -1,15 +1,26 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import { groupBy, pick, uniqBy } from "es-toolkit"
 import { cacheLife, cacheTag } from "next/cache"
 
 import { readSessionAccount } from "@/actions/auth"
+import { nextEpisodeAfter } from "@/actions/watch-history/read"
 import { db, schema } from "@/drizzle"
 import {
   contentColumns,
   episodeColumns,
   seasonColumns,
-  trackColumns
+  trackColumns,
+  watchlistColumns
 } from "@/drizzle/table-columns"
+
+/**
+ * The season the page shows, joined by content to the account's saved row; `seasons` itself stays free for the
+ * saved episode's season, which `nextEpisode` reads.
+ */
+const viewedSeasons = alias(schema.seasons, "viewed_seasons")
+
+const nextEpisode = nextEpisodeAfter(schema.episodes, schema.seasons)
 
 /**
  * Looks up a season with its content, and the content's other seasons for the sidebar, without any file path.
@@ -120,30 +131,67 @@ export async function readSeasonEpisodes(seasonId: string) {
 export type SeasonEpisode = Awaited<ReturnType<typeof readSeasonEpisodes>>[number]
 
 /**
- * Finds the episode of a season the signed-in account stopped partway through. Per-user, so not cached.
+ * Finds the episode of a season the signed-in account picks up from: the saved episode while it's unfinished,
+ * otherwise the next one with a track (`nextEpisode`), which may open this season after the last one ended.
+ * Per-user, so not cached.
  *
- * `watch_histories` keeps one row per account per content, so at most one episode is in progress; a finished
- * one (`completedAt` set) doesn't count.
+ * `watch_histories` keeps one row per account per content, so there is at most one such episode in the whole
+ * content; it counts only when it belongs to this season.
  *
  * @param seasonId - `seasons.id`
- * @returns The episode's ID, or `null` when signed out or nothing in this season is in progress
+ * @returns The episode's ID, or `null` when signed out, nothing was watched, the content is finished, or the
+ * episode belongs to another season
  */
 export async function readResumeEpisodeId(seasonId: string) {
   const account = await readSessionAccount()
   if (!account) return null
 
   const [row] = await db
-    .select({ episodeId: schema.watchHistories.episodeId })
+    .select({
+      episodeId: schema.watchHistories.episodeId,
+      seasonId: schema.seasons.id,
+      isCompleted: isNotNull(schema.watchHistories.completedAt),
+      next: { id: nextEpisode.id, seasonId: nextEpisode.seasonId }
+    })
     .from(schema.watchHistories)
+    .innerJoin(
+      viewedSeasons,
+      eq(viewedSeasons.contentId, schema.watchHistories.contentId)
+    )
     .innerJoin(schema.episodes, eq(schema.watchHistories.episodeId, schema.episodes.id))
+    .innerJoin(schema.seasons, eq(schema.episodes.seasonId, schema.seasons.id))
+    .leftJoinLateral(nextEpisode, sql`true`)
     .where(
-      and(
-        eq(schema.watchHistories.accountId, account.id),
-        eq(schema.episodes.seasonId, seasonId),
-        isNull(schema.watchHistories.completedAt)
-      )
+      and(eq(schema.watchHistories.accountId, account.id), eq(viewedSeasons.id, seasonId))
+    )
+    .limit(1)
+  if (!row) return null
+
+  const resume = row.isCompleted
+    ? row.next
+    : { id: row.episodeId, seasonId: row.seasonId }
+  return resume.seasonId === seasonId ? resume.id : null
+}
+
+/**
+ * Reads where the season's content stands on the signed-in account's watchlist, for the watchlist menu. Takes
+ * the season rather than the content so it runs alongside `readSeasonDetail`. Per-user, so not cached.
+ *
+ * @param seasonId - `seasons.id`
+ * @returns `{ entry }` (`null` when the content isn't on the watchlist), or `null` when signed out
+ */
+export async function readWatchlistEntry(seasonId: string) {
+  const account = await readSessionAccount()
+  if (!account) return null
+
+  const rows = await db
+    .select(pick(watchlistColumns, ["status", "rating", "isFavorite"]))
+    .from(schema.watchlists)
+    .innerJoin(schema.seasons, eq(schema.watchlists.contentId, schema.seasons.contentId))
+    .where(
+      and(eq(schema.watchlists.accountId, account.id), eq(schema.seasons.id, seasonId))
     )
     .limit(1)
 
-  return row?.episodeId ?? null
+  return { entry: rows.at(0) ?? null }
 }

@@ -6,13 +6,16 @@ import { buttonVariants } from "@/components/ui/button"
 import { cls } from "@/libs/utils"
 
 /**
- * The card's Continue button: a link to the shown episode, styled as a button. Not prefetched, so a full page
- * of cards doesn't make the server render every watch page.
+ * A Continue button: a link to the episode to resume, styled as a button, that opens the player in a new tab.
+ * Not prefetched, so a full page of cards doesn't make the server render every watch page.
+ *
+ * @param label - The button text, e.g. `Continue EP 06` or `Watch EP 01` on a season page
  */
 export function ContinueLink({
   href,
+  label = "Continue",
   className
-}: Readonly<{ href: string; className?: string }>) {
+}: Readonly<{ href: string; label?: string; className?: string }>) {
   return (
     <Link
       className={cls(
@@ -21,9 +24,11 @@ export function ContinueLink({
         className
       )}
       href={href}
+      target='_blank'
+      rel='noopener'
       prefetch={false}>
       <HugeiconsIcon className='size-5' icon={PlayIcon} strokeWidth={2} />
-      Continue
+      {label}
     </Link>
   )
 }

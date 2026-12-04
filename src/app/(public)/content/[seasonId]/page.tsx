@@ -3,12 +3,17 @@ import { notFound } from "next/navigation"
 
 import { cls } from "@/libs/utils"
 
-import { readResumeEpisodeId, readSeasonDetail, readSeasonEpisodes } from "./actions/read"
+import {
+  readResumeEpisodeId,
+  readSeasonDetail,
+  readSeasonEpisodes,
+  readWatchlistEntry
+} from "./actions/read"
 import { EpisodeGrid } from "./components/episode-grid"
 import { SeasonBreadcrumbs } from "./components/season-breadcrumbs"
 import { SeasonHero } from "./components/season-hero"
 import { SeasonList } from "./components/season-list"
-import { seasonTitle } from "./utils"
+import { playTargetOf, seasonTitle } from "./utils"
 import { paramValidator } from "./validator.zod"
 
 /**
@@ -38,15 +43,17 @@ export default async function ContentSeason({
   if (!parsed.success) notFound()
 
   const { seasonId } = parsed.data
-  const [detail, episodes, resumeEpisodeId] = await Promise.all([
+  const [detail, episodes, resumeEpisodeId, watchlist] = await Promise.all([
     readSeasonDetail(seasonId),
     readSeasonEpisodes(seasonId),
-    readResumeEpisodeId(seasonId)
+    readResumeEpisodeId(seasonId),
+    readWatchlistEntry(seasonId)
   ])
   if (!detail) notFound()
 
   const { season, content, otherSeasons } = detail
   const synopsis = season.synopsis ?? content.synopsis
+  const isMovie = season.kind === "movie"
 
   return (
     <section className='min-h-dvh overflow-x-clip'>
@@ -61,7 +68,12 @@ export default async function ContentSeason({
       <div className='bg-background/60 backdrop-blur-xl'>
         <div className='max-w-8xl mx-auto w-full px-4 py-4 sm:py-8'>
           <SeasonBreadcrumbs contentTitle={content.title} />
-          <SeasonHero season={season} content={content} />
+          <SeasonHero
+            season={season}
+            content={content}
+            play={playTargetOf(episodes, resumeEpisodeId, isMovie)}
+            watchlist={watchlist}
+          />
         </div>
       </div>
 
@@ -83,7 +95,7 @@ export default async function ContentSeason({
           <EpisodeGrid
             title={season.title ?? content.title}
             episodes={episodes}
-            isMovie={season.kind === "movie"}
+            isMovie={isMovie}
             resumeEpisodeId={resumeEpisodeId}
           />
         </div>

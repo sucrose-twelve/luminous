@@ -1,5 +1,4 @@
 import { addMonths, format } from "date-fns"
-import { pick } from "es-toolkit"
 
 import {
   DEFAULT_SORT,
@@ -42,18 +41,6 @@ export function releasedRange(
   const to = addMonths(from, seasonal ? 3 : 12)
 
   return [format(from, "yyyy-MM-dd"), format(to, "yyyy-MM-dd")]
-}
-
-/**
- * Strips a season's `sources` down to the audios it offers, without `pathname`, the original audio first.
- */
-export function audiosOf(sources: readonly Content.SeasonSource[]) {
-  return sources
-    .map((source) => pick(source, ["language", "isDubbed"]))
-    .toSorted(
-      (a, b) =>
-        Number(a.isDubbed) - Number(b.isDubbed) || a.language.localeCompare(b.language)
-    )
 }
 
 /**

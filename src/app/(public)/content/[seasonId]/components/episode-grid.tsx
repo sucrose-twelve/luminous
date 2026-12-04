@@ -4,7 +4,7 @@ import { EpisodeCard } from "./episode-card"
 /**
  * The Episodes section: every episode of the season in a grid, or a note while none is imported yet.
  *
- * @param resumeEpisodeId - The episode the account stopped partway through, or `null`
+ * @param resumeEpisodeId - The episode the account picks up from (`readResumeEpisodeId`), or `null`
  */
 export function EpisodeGrid({
   episodes,

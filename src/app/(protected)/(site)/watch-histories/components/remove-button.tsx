@@ -24,8 +24,7 @@ import { cls } from "@/libs/utils"
 import { deleteWatchHistory } from "../actions/delete"
 
 /**
- * Removes a title from the history after a confirmation dialog. The list view shows it with its label, the
- * grid view as an icon.
+ * Removes a title from the history after a confirmation dialog: an icon button on the card.
  *
  * The dialog closes on success (the action refreshes the page without the row) and stays open with the error
  * otherwise. `Esc` cancels it, except while the removal runs.
@@ -33,9 +32,8 @@ import { deleteWatchHistory } from "../actions/delete"
 export function RemoveButton({
   id,
   title,
-  isIconOnly = false,
   className
-}: Readonly<{ id: string; title: string; isIconOnly?: boolean; className?: string }>) {
+}: Readonly<{ id: string; title: string; className?: string }>) {
   const state = useOverlayState()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -66,17 +64,12 @@ export function RemoveButton({
         render={
           <Button
             variant='outline'
-            size={isIconOnly ? "icon-lg" : "lg"}
-            aria-label={isIconOnly ? `Remove ${title} from history` : undefined}
-            className={cls(
-              "hover:text-destructive rounded-lg font-bold",
-              !isIconOnly && "px-3",
-              className
-            )}
+            size='icon-lg'
+            aria-label={`Remove ${title} from history`}
+            className={cls("hover:text-destructive rounded-lg font-bold", className)}
           />
         }>
         <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.8} />
-        {isIconOnly ? null : "Remove"}
       </AlertDialogTrigger>
 
       <AlertDialogContent>

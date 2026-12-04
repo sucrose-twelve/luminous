@@ -5,6 +5,7 @@ import Image from "next/image"
 
 import { SeasonStatus } from "@/components/season/status"
 import { Badge } from "@/components/ui/badge"
+import { audioCountsLabel } from "@/libs/language"
 import { seasonName } from "@/libs/season"
 import { cls } from "@/libs/utils"
 
@@ -12,7 +13,8 @@ import type { BrowseItem } from "../actions/read"
 import { WatchLink } from "./watch-link"
 
 /**
- * One season in the browse grid: poster, kind and dub chips, content title, and season name. The Watch link
+ * One season in the browse grid: poster, status and audio chips (each language with its episode count),
+ * content title, and season name. The Watch link
  * slides in on hover or keyboard focus (`.card-content` in `styles/components/card-content.css`).
  */
 export function ContentCard({
@@ -45,7 +47,7 @@ export function ContentCard({
         <SeasonStatus value={season.status} />
 
         <Badge className='bg-foreground text-background uppercase'>
-          {audios.map((audio) => audio.language.split("-")[1]).join(" • ")}
+          {audioCountsLabel(audios)}
         </Badge>
       </div>
 

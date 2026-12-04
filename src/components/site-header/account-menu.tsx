@@ -23,8 +23,8 @@ export type HeaderAccount = {
 }
 
 /**
- * The signed-in visitor's avatar and its menu: who is signed in, and Sign out. `signOut` redirects home, so
- * the item only needs to stay disabled while it runs.
+ * The signed-in visitor's avatar and its menu: who is signed in, and Sign out. `signOut` redirects to
+ * `/browse`, so the item only needs to stay disabled while it runs.
  */
 export function AccountMenu({ account }: Readonly<{ account: HeaderAccount }>) {
   const [isPending, startTransition] = useTransition()

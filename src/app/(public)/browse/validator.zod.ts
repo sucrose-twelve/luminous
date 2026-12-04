@@ -2,7 +2,8 @@ import { z } from "zod"
 
 import {
   AUDIOS,
-  KINDS,
+  BROWSE_KINDS,
+  DEFAULT_KIND,
   ORDERS,
   PAGE_SIZES,
   SEASON_STATUSES,
@@ -15,7 +16,7 @@ import { GENRES } from "@/constants/data/genres"
 export const browseValidator = z.object({
   page: z.int().min(1).default(1),
   take: z.literal(PAGE_SIZES).default(24),
-  kind: z.enum(KINDS).nullish(),
+  kind: z.enum(BROWSE_KINDS).default(DEFAULT_KIND),
   source: z.enum(SOURCES).nullish(),
   genres: z.array(z.enum(GENRES)).max(10).default([]),
   seasonal: z.enum(SEASONALS).nullish(),

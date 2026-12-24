@@ -41,7 +41,7 @@ type Option<T extends string | number> = { value: T; text: string; count?: numbe
 
 /**
  * What the drawer starts from when the URL leaves a field unset, and what RESET goes back to: `DEFAULT_KIND`
- * (Anime), sorted by the default sort (Recently Updated).
+ * (Anime), sorted by the default sort (Newest).
  */
 const DEFAULT_DRAFT: Draft = {
   kind: DEFAULT_KIND,

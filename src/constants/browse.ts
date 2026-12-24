@@ -53,7 +53,7 @@ export type Sort = (typeof SORTS)[number]
  * The sort without a `sort` param (and without a search, which sorts by `relevance`): seasons whose tracks
  * changed last come first.
  */
-export const DEFAULT_SORT = "updated" satisfies Sort
+export const DEFAULT_SORT = "released" satisfies Sort
 
 export const ORDERS = ["asc", "desc"] as const
 

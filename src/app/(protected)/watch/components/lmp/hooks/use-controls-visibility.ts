@@ -6,11 +6,22 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 const HIDE_DELAY = 3_000
 
 /**
+ * How long the controls take to fade in: the bars' `duration-200`.
+ */
+const FADE_DURATION = 200
+
+/**
  * Shows the top bar and control bar on activity and hides them after `HIDE_DELAY` of none.
  *
  * Mouse movement over the player reveals them, leaving the player hides them, and a touch tap on the video
- * toggles them. While `isPinned` (paused, a panel open, the pointer resting on a bar) they stay up. Also marks
- * the container `data-idle` while hidden, so the cursor can hide with them.
+ * toggles them. Pressing or focusing a control counts as activity too: the session calls `reveal`, which
+ * restarts the delay. While `isPinned` (paused, a panel open, the pointer resting on a bar) they stay up. Also
+ * marks the container `data-idle` while hidden, so the cursor can hide with them.
+ *
+ * `isInteractive` turns on only once they have faded in, and the controls take the pointer only then. The
+ * `click` of a touch tap comes after its `pointerup`, which is what reveals the controls, and lands on
+ * whatever is under the finger by then: with the pointer on as soon as they show, the tap that reveals them
+ * would also press the button it hit.
  *
  * @param containerRef - The player container, owned by `<Lmp>`
  * @param isPinned - Keep the controls visible regardless of activity
@@ -20,8 +31,10 @@ export function useControlsVisibility(
   isPinned: boolean
 ) {
   const [isActive, setIsActive] = useState(true)
+  const [hasFadedIn, setHasFadedIn] = useState(true)
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
   const isVisible = isPinned || isActive
+  const isInteractive = isVisible && hasFadedIn
 
   /**
    * Shows the controls for `duration`, then lets them hide (unless pinned).
@@ -71,8 +84,21 @@ export function useControlsVisibility(
     return () => container.removeAttribute("data-idle")
   }, [containerRef, isVisible])
 
+  /**
+   * Hiding clears `hasFadedIn` right away (the cleanup), so the next reveal waits out its fade again.
+   */
+  useEffect(() => {
+    if (!isVisible) return
+
+    const timer = setTimeout(() => setHasFadedIn(true), FADE_DURATION)
+    return () => {
+      clearTimeout(timer)
+      setHasFadedIn(false)
+    }
+  }, [isVisible])
+
   return useMemo(
-    () => ({ isVisible, reveal, hide, toggle }),
-    [isVisible, reveal, hide, toggle]
+    () => ({ isVisible, isInteractive, reveal, hide, toggle }),
+    [isVisible, isInteractive, reveal, hide, toggle]
   )
 }

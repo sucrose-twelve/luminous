@@ -10,13 +10,15 @@ export type ControlSize = keyof typeof SIZES
 
 /**
  * Classes of a round player control (`docs/design/LMP.png`): a dark translucent, blurred disc with the
- * `border-gradient` edge, lighter on hover and keyboard focus. `sm` is the top bar, `md` the seek and
- * episode buttons, `lg` Play. Also styles the top bar's Back link.
+ * `border-gradient` edge, lighter on hover and keyboard focus. On a touch device the disc isn't blurred and
+ * is darker instead, still see-through, so the white icon keeps its contrast over a bright picture. `sm` is
+ * the top bar, `md` the seek and episode buttons, `lg` Play. Also styles the top bar's Back link.
  */
 export function controlClass(size: ControlSize) {
   return cls(
     "border-gradient grid shrink-0 cursor-pointer place-items-center rounded-full",
     "bg-black/20 text-white backdrop-blur-xl",
+    "touch-device:bg-black/55 touch-device:backdrop-blur-none",
     "transition-[background-color,scale] duration-150 select-none",
     "hover:bg-black/15 focus-visible:bg-white/15 active:scale-98",
     "aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-black/20 aria-disabled:active:scale-100",

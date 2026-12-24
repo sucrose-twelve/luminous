@@ -1,11 +1,7 @@
 import { useEffect, type RefObject } from "react"
 
 import { requestContainerFullscreen } from "./use-fullscreen"
-
-/**
- * A device whose main pointer is a finger: a phone or a tablet.
- */
-const TOUCH_QUERY = "(hover: none) and (pointer: coarse)"
+import { TOUCH_QUERY } from "./use-touch-device"
 
 /**
  * Opens the player in fullscreen on a touch device (`notes/new-lmp-spec.md`), once per visit to `/watch`.

@@ -4,7 +4,7 @@ import { ControlButton } from "./control-button"
 
 /**
  * One icon both ways; the label says which. Hidden where the browser can't open Picture-in-Picture from a
- * page (Firefox).
+ * page (Firefox). The session leaves it out on a touch device, in either orientation.
  */
 export function PipButton({
   isSupported,
@@ -15,7 +15,6 @@ export function PipButton({
 
   return (
     <ControlButton
-      className='max-md:hidden'
       label={
         isActive ? "Exit picture-in-picture (Shift+I)" : "Picture-in-picture (Shift+I)"
       }

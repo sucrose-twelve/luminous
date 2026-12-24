@@ -17,6 +17,8 @@ import { controlClass } from "./control-button"
  * Back leaves fullscreen first, so the next page doesn't open inside it.
  *
  * @param subtitle - The parts of the line under the title, joined with dots
+ * @param isInteractive - The buttons take the pointer, once they have faded in (`useControlsVisibility`)
+ * @param onActivity - A control was pressed or took focus, which restarts the auto-hide timer
  * @param children - The buttons on the right; the Preferences popover opens below them
  */
 export function TopBar({
@@ -24,16 +26,18 @@ export function TopBar({
   title,
   subtitle,
   isVisible,
+  isInteractive,
   onHoverChange,
-  onFocus,
+  onActivity,
   children
 }: Readonly<{
   backHref: string
   title: string
   subtitle: readonly string[]
   isVisible: boolean
+  isInteractive: boolean
   onHoverChange: (isHovering: boolean) => void
-  onFocus: () => void
+  onActivity: () => void
   children: React.ReactNode
 }>) {
   const handleBack = useCallback(() => {
@@ -44,7 +48,8 @@ export function TopBar({
     <div
       onPointerEnter={(event) => event.pointerType === "mouse" && onHoverChange(true)}
       onPointerLeave={(event) => event.pointerType === "mouse" && onHoverChange(false)}
-      onFocus={onFocus}
+      onFocus={onActivity}
+      onClick={onActivity}
       className={cls(
         "pointer-events-none absolute inset-x-0 top-0 flex items-center gap-3 bg-linear-to-b from-black/25 to-transparent px-3 pt-3 pb-12 transition-opacity duration-200 sm:gap-6 sm:px-8 sm:pt-6",
         !isVisible && "opacity-0"
@@ -54,7 +59,7 @@ export function TopBar({
         aria-label='Back'
         title='Back'
         onClick={handleBack}
-        className={cls(controlClass("sm"), isVisible && "pointer-events-auto")}>
+        className={cls(controlClass("sm"), isInteractive && "pointer-events-auto")}>
         <ChevronLeftIcon />
       </NextLink>
       <div className='min-w-0 grow text-white'>
@@ -71,7 +76,7 @@ export function TopBar({
       <div
         className={cls(
           "relative flex shrink-0 items-center gap-1 sm:gap-2.5",
-          isVisible && "pointer-events-auto"
+          isInteractive && "pointer-events-auto"
         )}>
         {children}
       </div>

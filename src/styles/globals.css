@@ -13,6 +13,12 @@
  */
 @custom-variant dark (&:is(.dark *));
 
+/**
+ * A device whose main pointer is a finger: a phone or a tablet. The same query as `TOUCH_QUERY` in the
+ * player's `use-touch-device.ts`.
+ */
+@custom-variant touch-device (@media (hover: none) and (pointer: coarse));
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

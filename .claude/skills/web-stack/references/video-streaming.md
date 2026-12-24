@@ -137,9 +137,9 @@ strings, `ffprobe.ts`, `ffmpeg.ts` remux + WebP writing, `thumbnail.ts`, `sprite
 
 The import upserts one `episodes` row per episode number and one `tracks` row per file. It
 is safe to re-run: episodes upsert on `(season_id, episode_no)`, tracks on
-`(episode_id, language)`. When any track is new (a new episode, or a new language of one), the same
-transaction sets `seasons.updated_at`, which `/browse` sorts by by default ("Recently
-Updated"); re-importing the same files leaves it alone.
+`(episode_id, language)`. When any track is new (a new episode, or a new language of one),
+the same transaction sets `seasons.updated_at`, which `/browse` sorts by by default
+("Recently Updated"); re-importing the same files leaves it alone.
 
 - Original vs dub comes from `isDubbed` alone, never from the folder name. A season may
   have only dubs (no `isDubbed: false` source); its first source then stands in for the
@@ -546,10 +546,11 @@ async function togglePictureInPicture() {
 }
 ```
 
-- Show the PiP button only when `isPipSupported`. Call `requestPictureInPicture()` **only
-  from a user gesture** (click or keyboard shortcut `Shift+I`), or it rejects. Firefox has
-  no `requestPictureInPicture()`, so the button is hidden and the shortcut shows a "not
-  supported" message there.
+- Show the PiP button only when `isPipSupported`, and never on a touch device (either
+  orientation; the Shift+I shortcut still works there). Call `requestPictureInPicture()`
+  **only from a user gesture** (click or keyboard shortcut `Shift+I`), or it rejects.
+  Firefox has no `requestPictureInPicture()`, so the button is hidden and the shortcut
+  shows a "not supported" message there.
 - Track the state with the `enterpictureinpicture` / `leavepictureinpicture` events, not
   by assuming the promise succeeded.
 - The PiP window's play/pause and next/previous buttons come from the Media Session
@@ -582,16 +583,27 @@ card, the hover preview). Follow it when drawing the player; the older `00-Overv
   from `@keyline-icons/react/fill`, except the 10-second seek icons in `lmp/icons`.
   Buttons and panels are dark glass with the `border-gradient` edge
   (`src/styles/components/border-gradient.css`), and **draw no focus outline** (`.lmp` in
-  `globals.css`): keyboard focus lightens the fill and the edge instead.
+  `globals.css`): keyboard focus lightens the fill and the edge instead. On a touch device
+  the round buttons (`controlClass`) drop the blur for a darker, still translucent fill
+  (`touch-device:` variant in `globals.css`, the same query as `TOUCH_QUERY` in
+  `use-touch-device.ts`).
+- "Touch device" is `(hover: none) and (pointer: coarse)` (a phone or a tablet, whatever
+  its width or orientation), read with `useTouchDevice()`; everything else is a desktop.
 - Layout: a top bar (Back to the content page; the content title over
-  `Season 1 • Episode 01`; on the right mute, PiP, fullscreen, Playlist, Preferences); the
-  playback buttons in the middle of the player (−10, previous, play-pause, next, +10; play
-  becomes replay once the episode ended); elapsed time and duration over the progress bar
+  `Season 1 • Episode 01`; on the right mute, PiP (desktop only), fullscreen, Playlist,
+  Preferences); on a touch device only, the playback buttons in the middle of the player
+  (−10, previous, play-pause, next, +10; play becomes replay once the episode ended),
+  which a desktop doesn't render at all; elapsed time and duration over the progress bar
   at the bottom (`mm:ss`, or `h:mm:ss` from 1 h). Messages are a toast at the top center.
   There is **no Stop button** (Shift+S only) and **no volume slider**: ↑ / ↓ change the
   volume, the speaker button mutes. Played progress is white.
 - Only the controls themselves take the pointer, so a tap anywhere else on the player
-  shows or hides them.
+  shows or hides them. They take it only once they have faded in (`isInteractive` from
+  `useControlsVisibility`): the `click` of the tap that reveals them would otherwise press
+  the button that just appeared under the finger.
+- While playing, the controls hide after 3 s without activity (`HIDE_DELAY`). Every press
+  on a control restarts that delay (`onActivity` on the bars), as do mouse movement and
+  keyboard focus.
 - UI copy is English, as in the design ("Skip intro", "Preferences", "Audio Language",
   "Playlist"). The audio menu names a language in English, then in itself:
   `Japanese (日本語)`, `Thai (ไทย)`; other messages use the endonym (`No ไทย audio`).
@@ -620,9 +632,9 @@ card, the hover preview). Follow it when drawing the player; the older `00-Overv
   `isComposing`. Prevent default on Space keydown **and** keyup, or a focused button is
   clicked too. The watch page has no inputs, so there is no input-focus guard. Shift+/
   opens a shortcut list rendered from the same `HOTKEYS` table the handler uses.
-- Pointer: clicking the video does nothing (play / pause only from the buttons and
-  shortcuts), and there is no double-click action. On touch, a tap toggles the controls;
-  there is no double-tap seek (the ±10 s buttons are always shown).
+- Pointer: clicking the video does nothing (play / pause only from the middle buttons on
+  touch, and the shortcuts), and there is no double-click action. On touch, a tap toggles
+  the controls; there is no double-tap seek (the ±10 s buttons are always shown there).
 - Skip buttons come from `episodes.skips` (`Content.Skip[]`:
   `{ kind: "intro" | "outro" | "recap", from, to }` in seconds). Show "Skip intro" / "Skip
   recap" while `from ≤ currentTime < to`. When an `outro` starts, offer `nextVid`. The

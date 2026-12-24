@@ -32,6 +32,7 @@ import { useOsd } from "./hooks/use-osd"
 import { usePictureInPicture } from "./hooks/use-picture-in-picture"
 import { useSkips } from "./hooks/use-skips"
 import { useSpritePreview } from "./hooks/use-sprite-preview"
+import { useTouchDevice } from "./hooks/use-touch-device"
 import type { HotkeyAction } from "./hotkeys"
 import { BufferingLight } from "./overlays/buffering-light"
 import { EndCard } from "./overlays/end-card"
@@ -59,6 +60,9 @@ const VOLUME_STEP = 0.05
  * fullscreen, Playlist, and Preferences buttons), the playback buttons in the middle, and the time over the
  * progress bar at the bottom. Only one of the Preferences menu, the shortcut list, and the Playlist is open at
  * a time.
+ *
+ * The playback buttons are drawn on a touch device only; on a desktop, playing, pausing, and seeking come
+ * from the shortcuts. The PiP button is the other way round, left out on a touch device.
  */
 export function LmpSession({
   containerRef,
@@ -96,6 +100,7 @@ export function LmpSession({
   const osd = useOsd()
   const fullscreen = useFullscreen(containerRef, videoRef)
   const pip = usePictureInPicture(videoRef)
+  const isTouch = useTouchDevice()
   const [preference, setOptimisticPreference] = useOptimistic(props.preference)
   const [isHelpOpen, setIsHelpOpen] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -105,8 +110,8 @@ export function LmpSession({
   const setPlaylistOpen = usePlayerStore((state) => state.setPlaylistOpen)
   /**
    * The end card shows once the episode ended with somewhere to go (`<EndCard>` needs `next` or
-   * `nextFallback`). Without one, the Replay button in the middle is the only way on, so the controls stay
-   * pinned as on any pause.
+   * `nextFallback`). Without one, Replay (the button in the middle, or Space) is the only way on, so the
+   * controls stay pinned as on any pause.
    */
   const hasEndCard = status === "ended" && (next !== null || props.nextFallback !== null)
   const isPinned =
@@ -116,7 +121,7 @@ export function LmpSession({
     isHoveringBars ||
     isPlaylistOpen
   const visibility = useControlsVisibility(containerRef, isPinned)
-  const hideControls = visibility.hide
+  const { reveal, hide: hideControls } = visibility
   const label = episodeLabel(episode, season, playlist.seasons.length > 1)
   const skipState = useSkips({
     videoRef,
@@ -159,7 +164,17 @@ export function LmpSession({
     goNext
   )
 
-  const closeMenu = useCallback(() => setIsMenuOpen(false), [])
+  /**
+   * Any press on a control, not only the first, gives the full time again. It also covers the press that ends
+   * a pin (Play after a pause, closing Preferences), when the timer has long run out and the controls would
+   * otherwise leave under the finger.
+   */
+  const revealControls = useCallback(() => reveal(), [reveal])
+
+  const closeMenu = useCallback(() => {
+    setIsMenuOpen(false)
+    revealControls()
+  }, [revealControls])
 
   const togglePlaylist = useCallback(() => {
     setIsMenuOpen(false)
@@ -326,8 +341,6 @@ export function LmpSession({
     [visibility]
   )
 
-  const handleBarFocus = useCallback(() => visibility.reveal(), [visibility])
-
   /**
    * The end card stands alone: the other controls leave as soon as it shows, and come back like during
    * playback (mouse movement, a tap, keyboard focus, a seek shortcut).
@@ -348,15 +361,18 @@ export function LmpSession({
       <div className='absolute inset-0' onPointerUp={handleSurfacePointerUp} />
       {status === "stopped" && <StoppedOverlay episodeId={episode.id} />}
       <BufferingLight status={status} />
-      <PlaybackControls
-        status={status}
-        prev={prev}
-        next={next}
-        actions={actions}
-        isVisible={visibility.isVisible}
-        onHoverChange={setIsHoveringBars}
-        onFocus={handleBarFocus}
-      />
+      {isTouch && (
+        <PlaybackControls
+          status={status}
+          prev={prev}
+          next={next}
+          actions={actions}
+          isVisible={visibility.isVisible}
+          isInteractive={visibility.isInteractive}
+          onHoverChange={setIsHoveringBars}
+          onActivity={revealControls}
+        />
+      )}
       <BottomBar
         videoRef={videoRef}
         duration={track.duration}
@@ -364,8 +380,9 @@ export function LmpSession({
         sprite={sprite}
         actions={actions}
         isVisible={visibility.isVisible}
+        isInteractive={visibility.isInteractive}
         onHoverChange={setIsHoveringBars}
-        onFocus={handleBarFocus}
+        onActivity={revealControls}
       />
       <div
         className={cls(
@@ -412,14 +429,17 @@ export function LmpSession({
         title={content.title}
         subtitle={subtitle}
         isVisible={visibility.isVisible}
+        isInteractive={visibility.isInteractive}
         onHoverChange={setIsHoveringBars}
-        onFocus={handleBarFocus}>
+        onActivity={revealControls}>
         <VolumeButton actions={actions} />
-        <PipButton
-          isSupported={pip.isSupported}
-          isActive={pip.isActive}
-          onToggle={togglePip}
-        />
+        {!isTouch && (
+          <PipButton
+            isSupported={pip.isSupported}
+            isActive={pip.isActive}
+            onToggle={togglePip}
+          />
+        )}
         <FullscreenButton
           isSupported={fullscreen.isSupported}
           isFullscreen={fullscreen.isFullscreen}
